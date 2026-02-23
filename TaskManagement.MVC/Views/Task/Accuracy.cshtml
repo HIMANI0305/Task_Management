@@ -1,0 +1,36 @@
+@model System.Text.Json.JsonElement
+
+@{
+    ViewData["Title"] = "Task Accuracy";
+    var accuracy = ViewBag.Accuracy as System.Text.Json.JsonElement?;
+}
+
+<div class="container">
+    <h1>Task Accuracy</h1>
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>@Model.GetProperty("title").GetString()</h5>
+        </div>
+        <div class="card-body">
+            @if (accuracy.HasValue && accuracy.Value.TryGetProperty("accuracy", out var accuracyValue) && accuracyValue.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                var estimatedDays = accuracy.Value.GetProperty("estimatedDays").GetInt32();
+                var actualDays = accuracy.Value.GetProperty("actualDays").GetInt32();
+                var varianceDays = accuracy.Value.GetProperty("varianceDays").GetInt32();
+
+                <p><strong>Estimated Duration:</strong> @estimatedDays day(s)</p>
+                <p><strong>Actual Duration:</strong> @actualDays day(s)</p>
+                <p><strong>Variance:</strong> @varianceDays day(s)</p>
+                <p><strong>Estimation Accuracy:</strong> @accuracyValue.GetDouble()%</p>
+            }
+            else
+            {
+                <p>This task is not completed yet, so accuracy is not available.</p>
+            }
+        </div>
+        <div class="card-footer">
+            <a href="/Task/Index" class="btn btn-secondary">Back to Tasks</a>
+        </div>
+    </div>
+</div>

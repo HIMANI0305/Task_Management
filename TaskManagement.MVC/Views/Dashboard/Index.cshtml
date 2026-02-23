@@ -1,0 +1,120 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    var name = ViewBag.Name;
+    var role = ViewBag.Role;
+    var tasks = ViewBag.Tasks;
+}
+
+<div class="container">
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <h1 class="mb-1">Welcome, @name!</h1>
+                <p class="mb-0 text-muted">Role: @role</p>
+            </div>
+            <a href="/Task/Index" class="btn btn-primary mt-3 mt-md-0">Go To Tasks</a>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h3 class="mb-3">Your Tasks</h3>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Project</th>
+                        <th>Estimated Days</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var task in tasks)
+                    {
+                        <tr>
+                            <td>@task.GetProperty("title").GetString()</td>
+                            <td>@task.GetProperty("projectName").GetString()</td>
+                            <td>@task.GetProperty("estimatedDays").GetInt32()</td>
+                            <td>@(task.TryGetProperty("startDate", out System.Text.Json.JsonElement sd) && sd.ValueKind != System.Text.Json.JsonValueKind.Null ? sd.GetDateTime().ToString("yyyy-MM-dd") : "-")</td>
+                            <td>@(task.TryGetProperty("endDate", out System.Text.Json.JsonElement ed) && ed.ValueKind != System.Text.Json.JsonValueKind.Null ? ed.GetDateTime().ToString("yyyy-MM-dd") : "-")</td>
+                            <td>@task.GetProperty("status").GetString()</td>
+                            <td>
+                                <div class="action-row">
+                                    @if(task.GetProperty("status").GetString() == "Pending")
+                                    {
+                                        <form method="post" action="/Task/Start/@task.GetProperty("taskID").GetInt32()" style="display:inline;">
+                                            <button type="submit" class="btn btn-sm btn-success">Start</button>
+                                        </form>
+                                    }
+                                    <a href="/Task/Index" class="btn btn-sm btn-primary">View</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    @if(role == "Admin")
+    {
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <h3 class="mb-3">All Projects</h3>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Project Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var project in ViewBag.Projects)
+                        {
+                            <tr>
+                                <td>@project.GetProperty("projectName").GetString()</td>
+                                <td>@project.GetProperty("description").GetString()</td>
+                                <td>@(project.TryGetProperty("status", out System.Text.Json.JsonElement ps) ? ps.GetString() : "Pending")</td>
+                                <td>
+                                    <div class="action-row">
+                                        <a href="/Project/Details/@project.GetProperty("projectID").GetInt32()" class="btn btn-sm btn-info">View</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <h3 class="mb-3">All Employees</h3>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var emp in ViewBag.Employees)
+                        {
+                            <tr>
+                                <td>@emp.GetProperty("name").GetString()</td>
+                                <td>@emp.GetProperty("email").GetString()</td>
+                                <td>@emp.GetProperty("role").GetString()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

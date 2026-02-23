@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Project Details";
+    var project = Model;
+    var role = ViewBag.Role;
+}
+
+<div class="container">
+    <h1>@project.GetProperty("projectName").GetString()</h1>
+    
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5>Project Description</h5>
+        </div>
+        <div class="card-body">
+            <p>@project.GetProperty("description").GetString()</p>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Project Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Status:</strong> @project.GetProperty("status").GetString()</p>
+                    <p><strong>Created:</strong> @(project.TryGetProperty("createdAt", out System.Text.Json.JsonElement ca) ? ca.GetDateTime().ToString("yyyy-MM-dd") : "-")</p>
+                    <p><strong>Start Date:</strong> @(project.TryGetProperty("startDate", out System.Text.Json.JsonElement sd) && sd.ValueKind != System.Text.Json.JsonValueKind.Null ? sd.GetDateTime().ToString("yyyy-MM-dd") : "-")</p>
+                    <p><strong>End Date:</strong> @(project.TryGetProperty("endDate", out System.Text.Json.JsonElement ed) && ed.ValueKind != System.Text.Json.JsonValueKind.Null ? ed.GetDateTime().ToString("yyyy-MM-dd") : "-")</p>
+                </div>
+            </div>
+        </div>
+        
+        @if(role == "Admin")
+        {
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        @if(project.GetProperty("status").GetString() == "Pending")
+                        {
+                            <form method="post" action="/Project/Start/@project.GetProperty("projectID").GetInt32()" style="display:inline;">
+                                <button type="submit" class="btn btn-success">Start Project</button>
+                            </form>
+                        }
+                        @if(project.GetProperty("status").GetString() == "InProgress")
+                        {
+                            <form method="post" action="/Project/Complete/@project.GetProperty("projectID").GetInt32()" style="display:inline;">
+                                <button type="submit" class="btn btn-primary">Complete Project</button>
+                            </form>
+                        }
+                        <a href="/Project/Edit/@project.GetProperty("projectID").GetInt32()" class="btn btn-warning">Edit</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="mt-4">
+        <a href="/Project/Index" class="btn btn-secondary">Back to Projects</a>
+    </div>
+</div>

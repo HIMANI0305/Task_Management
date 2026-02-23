@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Projects";
+    var role = ViewBag.Role;
+}
+
+<div class="container">
+    <h1>Projects</h1>
+
+    @if (TempData["ProjectError"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ProjectError"]</div>
+    }
+    @if (TempData["ProjectSuccess"] != null)
+    {
+        <div class="alert alert-success">@TempData["ProjectSuccess"]</div>
+    }
+    
+    @if(role == "Admin")
+    {
+        <p>
+            <a href="/Project/Create" class="btn btn-primary">Create New Project</a>
+        </p>
+    }
+    
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Project Name</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var project in Model)
+            {
+                <tr>
+                    <td>@project.GetProperty("projectName").GetString()</td>
+                    <td>@project.GetProperty("description").GetString()</td>
+                    <td>
+                        @{
+                            var status = project.TryGetProperty("status", out System.Text.Json.JsonElement st) ? st.GetString() : "Pending";
+                            var badgeClass = status switch {
+                                "Completed" => "badge bg-success",
+                                "InProgress" => "badge bg-primary",
+                                _ => "badge bg-warning"
+                            };
+                        }
+                        <span class="@badgeClass">@status</span>
+                    </td>
+                    <td>@(project.TryGetProperty("createdAt", out System.Text.Json.JsonElement ca) ? ca.GetDateTime().ToString("yyyy-MM-dd") : "-")</td>
+                    <td>
+                        <div class="action-row">
+                            <a href="/Project/Details/@project.GetProperty("projectID").GetInt32()" class="btn btn-sm btn-info">View</a>
+                            @if(role == "Admin")
+                            {
+                                @if(status == "Pending")
+                                {
+                                    <form method="post" action="/Project/Start/@project.GetProperty("projectID").GetInt32()" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-success">Start</button>
+                                    </form>
+                                }
+                                @if(status == "InProgress")
+                                {
+                                    <form method="post" action="/Project/Complete/@project.GetProperty("projectID").GetInt32()" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-primary">Complete</button>
+                                    </form>
+                                }
+                                <a href="/Project/Edit/@project.GetProperty("projectID").GetInt32()" class="btn btn-sm btn-warning">Edit</a>
+                                <form method="post" action="/Project/Delete/@project.GetProperty("projectID").GetInt32()" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">Delete</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

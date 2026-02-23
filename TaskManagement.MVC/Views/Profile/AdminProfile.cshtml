@@ -1,0 +1,153 @@
+@{
+    ViewData["Title"] = "Admin Profile";
+    var employee = ViewBag.Employee;
+    var stats = ViewBag.Stats;
+    
+    // Get profile image URL
+    string profileImageUrl = "";
+    System.Text.Json.JsonElement pi = default;
+    if (employee is System.Text.Json.JsonElement emp && emp.TryGetProperty("profileImage", out pi))
+    {
+        profileImageUrl = pi.GetString() ?? "";
+    }
+    
+    // Get created date
+    string createdAt = "";
+    System.Text.Json.JsonElement ca = default;
+    if (employee is System.Text.Json.JsonElement emp2 && emp2.TryGetProperty("createdAt", out ca))
+    {
+        createdAt = ca.GetDateTime().ToString("MMMM dd, yyyy");
+    }
+}
+
+<div class="container">
+    <div class="page-banner">
+        <h1>Admin Profile</h1>
+        <p>Monitor system performance and manage account details from one place.</p>
+    </div>
+
+    @if (TempData["ProfileError"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ProfileError"]</div>
+    }
+    @if (TempData["ProfileSuccess"] != null)
+    {
+        <div class="alert alert-success">@TempData["ProfileSuccess"]</div>
+    }
+
+    <div class="row">
+        <!-- Profile Card -->
+        <div class="col-md-4">
+            <div class="card profile-card mb-4">
+                <div class="card-body text-center">
+                    @if (!string.IsNullOrEmpty(profileImageUrl))
+                    {
+                        <img src="@profileImageUrl" alt="Profile Photo" class="profile-avatar mb-3">
+                    }
+                    else
+                    {
+                        <div class="profile-avatar-fallback mb-3">
+                            @(employee is System.Text.Json.JsonElement e1 && e1.TryGetProperty("name", out var n1) ? n1.GetString()?.Substring(0, 1).ToUpper() : "A")
+                        </div>
+                    }
+                    <h4>@(employee is System.Text.Json.JsonElement e2 && e2.TryGetProperty("name", out var n2) ? n2.GetString() : "")</h4>
+                    <p class="profile-role mb-2">Admin</p>
+                    <p class="text-muted small">Member since @createdAt</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Details & Edit Form -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <div class="card-title-row">
+                        <h5 class="mb-0">Profile Details</h5>
+                        <span class="text-muted small">Admin account settings</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="/Profile/Update">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Name</label>
+                                    <input type="text" class="form-control" name="name" value="@(employee is System.Text.Json.JsonElement e3 && e3.TryGetProperty("name", out var n3) ? n3.GetString() : "")" required />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-control" value="@(employee is System.Text.Json.JsonElement e4 && e4.TryGetProperty("email", out var em) ? em.GetString() : "")" disabled />
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">Profile Photo URL</label>
+                            <input type="text" class="form-control" name="profileImage" value="@profileImageUrl" placeholder="Enter image URL" />
+                            <small class="text-muted">Enter a URL to your profile photo</small>
+                        </div>
+
+                        <div class="profile-form-actions">
+                            <button type="submit" class="btn btn-primary">Update Profile</button>
+                            <a href="/Profile/ChangePassword" class="btn btn-warning">Change Password</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Statistics Card -->
+            @if (stats is System.Text.Json.JsonElement statsElement)
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">System Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-blue">
+                                    <h3>@(statsElement.TryGetProperty("totalEmployees", out System.Text.Json.JsonElement te) ? te.GetInt32() : 0)</h3>
+                                    <p>Total Employees</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-cyan">
+                                    <h3>@(statsElement.TryGetProperty("totalProjects", out System.Text.Json.JsonElement tp) ? tp.GetInt32() : 0)</h3>
+                                    <p>Total Projects</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-indigo">
+                                    <h3>@(statsElement.TryGetProperty("totalTasks", out System.Text.Json.JsonElement tt) ? tt.GetInt32() : 0)</h3>
+                                    <p>Total Tasks</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-green">
+                                    <h3>@(statsElement.TryGetProperty("completedTasks", out System.Text.Json.JsonElement ct) ? ct.GetInt32() : 0)</h3>
+                                    <p>Completed Tasks</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-amber">
+                                    <h3>@(statsElement.TryGetProperty("inProgressTasks", out System.Text.Json.JsonElement ipt) ? ipt.GetInt32() : 0)</h3>
+                                    <p>In Progress</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="stat-tile stat-tile-rose">
+                                    <h3>@(statsElement.TryGetProperty("pendingTasks", out System.Text.Json.JsonElement pt) ? pt.GetInt32() : 0)</h3>
+                                    <p>Pending Tasks</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

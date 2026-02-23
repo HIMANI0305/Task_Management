@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Edit Task";
+    var task = Model;
+    var role = ViewBag.Role;
+    IEnumerable<System.Text.Json.JsonElement> projects = ViewBag.Projects ?? Enumerable.Empty<System.Text.Json.JsonElement>();
+    IEnumerable<System.Text.Json.JsonElement> employees = ViewBag.Employees ?? Enumerable.Empty<System.Text.Json.JsonElement>();
+}
+
+<div class="container">
+    <h1>Edit Task</h1>
+
+    @if (TempData["TaskError"] != null)
+    {
+        <div class="alert alert-danger">@TempData["TaskError"]</div>
+    }
+    
+    <form method="post" action="/Task/Edit/@task.GetProperty("taskID").GetInt32()">
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5>Task Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="form-group mb-3">
+                    <label for="title" class="form-label">Title</label>
+                    <input type="text" class="form-control" id="title" name="title" value="@task.GetProperty("title").GetString()" required />
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3">@task.GetProperty("description").GetString()</textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="estimatedDays" class="form-label">Estimated Days</label>
+                            <input type="number" class="form-control" id="estimatedDays" name="estimatedDays" value="@task.GetProperty("estimatedDays").GetInt32()" min="1" required />
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group mb-3">
+                            <label for="projectId" class="form-label">Project</label>
+                            <select class="form-control" id="projectId" name="projectId" required>
+                                @foreach (var project in projects)
+                                {
+                                    var isSelected = project.GetProperty("projectID").GetInt32() == task.GetProperty("projectID").GetInt32();
+                                    <option value="@project.GetProperty("projectID").GetInt32()" selected="@isSelected">@project.GetProperty("projectName").GetString()</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    @if(role == "Admin" && employees != null)
+                    {
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                <label for="empId" class="form-label">Assign To</label>
+                                <select class="form-control" id="empId" name="empId">
+                                    @foreach (var emp in employees)
+                                    {
+                                        var isSelected = emp.TryGetProperty("empID", out System.Text.Json.JsonElement empId) && empId.GetInt32() == task.GetProperty("empID").GetInt32();
+                                        <option value="@emp.GetProperty("empID").GetInt32()" selected="@isSelected">@emp.GetProperty("name").GetString()</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="startDate" class="form-label">Start Date</label>
+                            <input type="date"
+                                   class="form-control"
+                                   id="startDate"
+                                   name="startDate"
+                                   value="@(task.TryGetProperty("startDate", out System.Text.Json.JsonElement sd) && sd.ValueKind != System.Text.Json.JsonValueKind.Null ? sd.GetDateTime().ToString("yyyy-MM-dd") : "")" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label for="endDate" class="form-label">End Date</label>
+                            <input type="date"
+                                   class="form-control"
+                                   id="endDate"
+                                   name="endDate"
+                                   value="@(task.TryGetProperty("endDate", out System.Text.Json.JsonElement ed) && ed.ValueKind != System.Text.Json.JsonValueKind.Null ? ed.GetDateTime().ToString("yyyy-MM-dd") : "")" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="/Task/Index" class="btn btn-secondary">Cancel</a>
+            </div>
+        </div>
+    </form>
+</div>

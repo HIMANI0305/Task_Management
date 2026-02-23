@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Profile";
+    var employee = ViewBag.Employee;
+}
+
+<div class="container">
+    <div class="page-banner">
+        <h1>My Profile</h1>
+        <p>Update your personal information and security settings.</p>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="post" action="/Profile/Update">
+                <div class="form-group mb-3">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-control" name="name" value="@(employee.HasValue ? employee.Value.GetProperty("name").GetString() : "")" required />
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label class="form-label">Email (Cannot be changed)</label>
+                    <input type="email" class="form-control" value="@(employee.HasValue ? employee.Value.GetProperty("email").GetString() : "")" disabled />
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label class="form-label">Role</label>
+                    <input type="text" class="form-control" value="@(employee.HasValue ? employee.Value.GetProperty("role").GetString() : "")" disabled />
+                </div>
+                
+                <div class="form-group mb-3">
+                    <label class="form-label">Profile Image URL</label>
+                    @{
+                        string profileImageValue = "";
+                        System.Text.Json.JsonElement pi = default;
+                        if (employee.HasValue && employee.Value.TryGetProperty("profileImage", out pi))
+                        {
+                            profileImageValue = pi.GetString() ?? "";
+                        }
+                    }
+                    <input type="text" class="form-control" name="profileImage" value="@profileImageValue" />
+                </div>
+                
+                <div class="profile-form-actions">
+                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                    <a href="/Profile/ChangePassword" class="btn btn-warning">Change Password</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

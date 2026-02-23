@@ -1,0 +1,158 @@
+@{
+    ViewData["Title"] = "Tasks";
+    var role = ViewBag.Role;
+    IEnumerable<System.Text.Json.JsonElement> tasks = ViewBag.Tasks ?? Enumerable.Empty<System.Text.Json.JsonElement>();
+    IEnumerable<System.Text.Json.JsonElement> projects = ViewBag.Projects ?? Enumerable.Empty<System.Text.Json.JsonElement>();
+    IEnumerable<System.Text.Json.JsonElement> employees = ViewBag.Employees ?? Enumerable.Empty<System.Text.Json.JsonElement>();
+}
+
+<div class="container">
+    <h1>Tasks</h1>
+
+    @if (TempData["TaskError"] != null)
+    {
+        <div class="alert alert-danger">@TempData["TaskError"]</div>
+    }
+    @if (TempData["TaskSuccess"] != null)
+    {
+        <div class="alert alert-success">@TempData["TaskSuccess"]</div>
+    }
+    
+    <!-- Create Task Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Create New Task</h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="/Task/Create">
+                <div class="row">
+                    <div class="col-md-2">
+                        <div class="form-group mb-2">
+                            <label for="title" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="title" name="title" required />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-2">
+                            <label for="description" class="form-label">Description</label>
+                            <input type="text" class="form-control" id="description" name="description" />
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-2">
+                            <label for="estimatedDays" class="form-label">Estimated Days</label>
+                            <input type="number" class="form-control" id="estimatedDays" name="estimatedDays" min="1" required />
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group mb-2">
+                            <label for="projectId" class="form-label">Project</label>
+                            <select class="form-control" id="projectId" name="projectId" required>
+                                <option value="">Select Project</option>
+                                @foreach (var project in projects)
+                                {
+                                    <option value="@project.GetProperty("projectID").GetInt32()">@project.GetProperty("projectName").GetString()</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    @if(role == "Admin" && employees != null)
+                    {
+                        <div class="col-md-2">
+                            <div class="form-group mb-2">
+                                <label for="empId" class="form-label">Assign To</label>
+                                <select class="form-control" id="empId" name="empId" required>
+                                    <option value="">Select Employee</option>
+                                    @foreach (var emp in employees)
+                                    {
+                                        <option value="@emp.GetProperty("empID").GetInt32()">@emp.GetProperty("name").GetString()</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    }
+                    <div class="col-md-1">
+                        <div class="form-group mb-2">
+                            <label>&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">Create</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Tasks Table -->
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Project</th>
+                <th>Employee</th>
+                <th>Estimated Days</th>
+                <th>Actual Days</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Status</th>
+                <th>Estimation Accuracy</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var task in tasks)
+            {
+                int? actualDays = null;
+                if (task.TryGetProperty("actualDays", out System.Text.Json.JsonElement ad) && ad.ValueKind != System.Text.Json.JsonValueKind.Null)
+                {
+                    actualDays = ad.GetInt32();
+                }
+
+                int estimatedDays = task.GetProperty("estimatedDays").GetInt32();
+                double? accuracyPercent = actualDays.HasValue && actualDays.Value > 0
+                    ? Math.Round((double)estimatedDays / actualDays.Value * 100, 2)
+                    : null;
+
+                <tr>
+                    <td>@task.GetProperty("title").GetString()</td>
+                    <td>@task.GetProperty("projectName").GetString()</td>
+                    <td>@(task.TryGetProperty("employeeName", out System.Text.Json.JsonElement en) ? en.GetString() : "-")</td>
+                    <td>@estimatedDays</td>
+                    <td>@(actualDays.HasValue ? actualDays.Value : "-")</td>
+                    <td>@(task.TryGetProperty("startDate", out System.Text.Json.JsonElement sd) && sd.ValueKind != System.Text.Json.JsonValueKind.Null ? sd.GetDateTime().ToString("yyyy-MM-dd") : "-")</td>
+                    <td>@(task.TryGetProperty("endDate", out System.Text.Json.JsonElement ed) && ed.ValueKind != System.Text.Json.JsonValueKind.Null ? ed.GetDateTime().ToString("yyyy-MM-dd") : "-")</td>
+                    <td>@task.GetProperty("status").GetString()</td>
+                    <td>
+                        @if(accuracyPercent.HasValue)
+                        {
+                            <div class="action-row">
+                                <span class="badge bg-info text-dark">@accuracyPercent.Value%</span>
+                                <a href="/Task/Accuracy/@task.GetProperty("taskID").GetInt32()" class="btn btn-sm btn-outline-info">Details</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="action-row">
+                            <a href="/Task/Edit/@task.GetProperty("taskID").GetInt32()" class="btn btn-sm btn-warning">Edit</a>
+                            @if(task.GetProperty("status").GetString() == "Pending")
+                            {
+                                <form method="post" action="/Task/Start/@task.GetProperty("taskID").GetInt32()" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-success">Start</button>
+                                </form>
+                                <form method="post" action="/Task/Complete/@task.GetProperty("taskID").GetInt32()" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-primary">Complete</button>
+                                </form>
+                            }
+                            <form method="post" action="/Task/Delete/@task.GetProperty("taskID").GetInt32()" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

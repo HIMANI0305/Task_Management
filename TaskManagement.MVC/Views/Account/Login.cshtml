@@ -1,0 +1,37 @@
+@model TaskManagement.Models.ViewModels.LoginVM
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="row justify-content-center align-items-center" style="min-height:72vh;">
+    <div class="col-md-7 col-lg-5">
+        <div class="card">
+            <div class="card-header py-3">
+                <h2 class="mb-0">Welcome Back</h2>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">Sign in to continue to your task workspace.</p>
+                <form asp-action="Login">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    
+                    <div class="form-group mb-3">
+                        <label asp-for="Email" class="control-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group mb-3">
+                        <label asp-for="Password" class="control-label"></label>
+                        <input asp-for="Password" type="password" class="form-control" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary w-100 py-2">Login</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
